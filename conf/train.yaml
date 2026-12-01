@@ -1,0 +1,11 @@
+# Training Configuration for UNet Segmentation
+defaults:
+  - training/default_training
+  - data/default_datasets
+  - _self_
+  - postprocessing/default_postprocessing
+
+hydra:
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.override_dirname}

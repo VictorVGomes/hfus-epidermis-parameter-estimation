@@ -1,0 +1,22 @@
+# SAM (Sharpness-Aware Minimization) wrapping AdamW.
+#
+# Two forward-backward passes per step: ~2× the compute of plain AdamW,
+# but significantly better generalisation on small datasets.
+#
+# rho: perturbation radius.  0.05 is the standard default; increase to
+#      0.1-0.2 if the model still overfits, decrease if training diverges.
+# adaptive: set to true for Adaptive SAM (scales perturbation by |w|),
+#           which is more stable for architectures with large weight variance.
+#
+# Usage:
+#   python src/segmentation/train.py --config-name=train_attention_unet \
+#       "override training/optimizer=sam_adamw"
+name: SAM
+parameters:
+  rho: 0.05
+  adaptive: false
+  base_optimizer: AdamW
+  base_optimizer_params:
+    lr: 5.0e-4
+    eps: 1.0e-8
+    weight_decay: 0.05

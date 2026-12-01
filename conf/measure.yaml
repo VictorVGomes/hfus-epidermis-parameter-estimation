@@ -1,0 +1,32 @@
+# ============================================================
+# Measurement / regression entry point  (src/regression/measure.py)
+# ============================================================
+# Estimates skin-layer biomarkers (thickness, echogenicity, ...) from
+# post-processed segmentation masks + raw images + a ground-truth table,
+# then fits the regression models in src/regression/regression_utils.py.
+#
+# Usage:
+#   uv run src/regression/measure.py \
+#       dataset.predictions_dir=outputs/<run>/predictions/postprocessed
+#   uv run src/regression/measure.py dataset=<other_dataset> task=thickness
+# ============================================================
+
+defaults:
+  - dataset: ultrassompele
+  - _self_
+
+# Which experiment(s) to run: "all" or a specific experiment name defined
+# under dataset.experiments (e.g. "thickness", "echogenicity").
+task: all
+
+# Root output directory; one sub-folder per experiment is created inside.
+output_dir: outputs/skin_regression
+
+seed: 42
+
+# Keep the working directory at the repo root and don't litter run dirs —
+# this stage reads/writes explicit paths from the config above.
+hydra:
+  output_subdir: null
+  run:
+    dir: .

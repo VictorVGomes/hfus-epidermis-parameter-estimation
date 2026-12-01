@@ -1,0 +1,21 @@
+# TimmModel config optimized for large-GPU training.
+#
+# Encoder upgrade: resnet34 → efficientnet_b4
+#   - EfficientNet-B4 has ~4× more parameters than ResNet-34 and consistently
+#     outperforms it on dense prediction tasks.
+#   - Compound scaling (depth + width + resolution) makes it more efficient
+#     than simply going deeper.
+#   - VRAM budget on ≥40 GB GPUs can comfortably hold B4 at 512×512 with batch=32.
+#
+# Architecture: Unet++ (nested skip connections > plain Unet for small datasets)
+#   UnetPlusPlus re-uses intermediate feature maps via dense skip connections,
+#   reducing the need for a very deep encoder to capture multi-scale context.
+#
+name: TimmModel
+
+params:
+  architecture: UnetPlusPlus
+  in_channels: 3
+  n_classes: 3
+  encoder_name: efficientnet_b4
+  encoder_weights: imagenet

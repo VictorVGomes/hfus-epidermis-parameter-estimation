@@ -1,0 +1,8 @@
+name: TimmModel
+
+params:
+  architecture: Unet  # Segmentation architecture from smp (Unet, UnetPlusPlus, MAnet, LinkNet, FPN, PSPNet, PAN, DeepLabV3, DeepLabV3Plus)
+  in_channels: 3
+  n_classes: 3  # Number of segmentation classes
+  encoder_name: resnet34  # TIMM model name for encoder backbone
+  encoder_weights: imagenet  # Pretrained weights

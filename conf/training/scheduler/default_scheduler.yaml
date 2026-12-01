@@ -1,0 +1,20 @@
+# Cosine annealing over the full training run.
+# Replaces ReduceLROnPlateau (factor=0.9) which was effectively a no-op
+# (only 10% reduction per trigger; rarely reached meaningful decay).
+#
+# T_max = max_epochs from the trainer config (1000).
+# eta_min: floor to avoid the LR ever reaching 0 completely.
+name: CosineAnnealingLR
+parameters:
+  T_max: 1000
+  eta_min: 1.0e-7
+
+# Set use_warmup: yes to switch to a linear warmup + cosine schedule instead.
+# Warmup is recommended for large-batch training (see train_large_gpu.yaml).
+use_warmup: no
+warmup_parameters:
+  start_factor: 0.1
+  end_factor: 1.0
+  min_factor: 0.0
+  num_warmup_steps: 250
+  num_training_steps: 5000

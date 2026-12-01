@@ -1,0 +1,10 @@
+# Entry point: count model parameters (src/reporting/count_params.py)
+#   uv run src/reporting/count_params.py
+defaults:
+  - reporting/params@params: default
+  - _self_
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .

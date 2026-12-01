@@ -1,0 +1,23 @@
+
+defaults:
+  - model: residual_unet # attention_unet
+  - loss_function: default_loss
+  - callbacks: simple_callbacks
+  - scheduler: default_scheduler
+  - optimizer: default_optimizer
+
+name: simple training config
+seed: 42
+precision: high
+
+trainer:
+  max_epochs: 350
+  accelerator: auto
+  devices: auto
+  enable_progress_bar: True
+  log_every_n_steps: 1
+  benchmark: True
+  default_root_dir: "logs/"
+  accumulate_grad_batches: 3
+  gradient_clip_val: 1
+  logger: True

@@ -1,0 +1,28 @@
+# Entry point: fit + persist the pre-trained biomarker regressors.
+#
+# For every experiment it evaluates all candidate models on the held-out
+# test split, picks the best one by `selection_metric`, and saves a
+# {selected_cols, scaler, model, model_name, metrics} bundle for the app /
+# single-image inference to load.  The winner is data-driven per task — not
+# hardcoded — so "use only the best model" holds even if the data changes.
+#
+#   uv run src/regression/fit_regressors.py \
+#       dataset.predictions_dir=outputs/<best_run>/predictions/postprocessed
+defaults:
+  - dataset: ultrassompele
+  - _self_
+
+task: all                       # fit every experiment in the dataset config
+output_dir: models/regression
+
+# Candidate models (keys of MODELS in src/regression/regression_utils.py). null = all.
+candidates: null
+
+# Metric used to choose the best model per task. Higher-is-better for
+# {r2, pearson_r}; lower-is-better for {mae, rmse}.
+selection_metric: r2
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .

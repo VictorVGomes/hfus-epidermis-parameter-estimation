@@ -1,0 +1,88 @@
+# Dataset config for local training with JEPASegmentation.
+#
+# Key differences from large_gpu_jepa_datasets:
+#   Resolution  224×224  (ViT-S/16 native resolution; no rescaling artefacts)
+#   Batch       4        (via datamodule; accumulate_grad_batches=4 → eff. batch=16)
+#   Workers     2        (safe for most laptops / dev machines)
+#
+# Use this together with conf/train_jepa.yaml.
+
+defaults:
+  - splits: ultras_split
+  - cache: default_cache
+  - lightning_datamodule: datamodule
+
+datasets:
+  train:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 224,
+          "height": 224
+        }
+    augmentations:
+      - name: random_horizontal_flip
+        init_args:
+          p: 0.3
+      - name: random_vertical_flip
+        init_args:
+          p: 0.1
+      - name: random_rotation
+        init_args:
+          degrees: 15
+          p: 0.3
+      - name: random_elastic_deformation
+        init_args:
+          alpha: 60
+          sigma: 8
+          p: 0.3
+      - name: random_brightness
+        init_args:
+          max_delta: 0.25
+          p: 0.3
+      - name: random_contrast
+        init_args:
+          max_delta: 0.25
+          p: 0.3
+      - name: normalize
+        init_args:
+          mean: [0.449]
+          std: [0.226]
+    keep_ids: ${...splits.train}
+
+
+  valid:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 224,
+          "height": 224
+        }
+    augmentations:
+      - name: normalize
+        init_args:
+          mean: [0.449]
+          std: [0.226]
+    keep_ids: ${...splits.valid}

@@ -1,0 +1,18 @@
+# ============================================================
+# Segmentation checkpoint registry — the three compared models
+# ============================================================
+# Maps a model key to its trained checkpoint (+ display label).  Shared by
+# src/pipelines/run_regression_pipeline.py and src/app.py so the "top 3" live in one
+# place.  Point these at release/models/segmentation/*.ckpt if running from
+# the shared bundle instead of the repo's outputs/.
+# ============================================================
+
+residual_unet:
+  label: Residual U-Net
+  checkpoint: outputs/2026-07-17/21-14-40/best.ckpt
+unet:
+  label: U-Net
+  checkpoint: outputs/2026-07-17/18-49-05/best.ckpt
+attention_unet:
+  label: Attention U-Net
+  checkpoint: outputs/2026-07-17/14-35-18/best.ckpt

@@ -1,0 +1,17 @@
+# Entry point: publication diagrams (src/reporting/make_diagrams.py)
+#
+# The post-processing diagram is generated from the SAME pipeline config
+# the model actually uses, so it can never drift from the real pipeline.
+# The architecture / preprocessing content comes from the diagrams group.
+#
+#   uv run src/reporting/make_diagrams.py
+#   uv run src/reporting/make_diagrams.py diagrams=<other_model>          # when best model changes
+defaults:
+  - reporting/diagrams@diagrams: residual_unet
+  - postprocessing/default_postprocessing
+  - _self_
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .

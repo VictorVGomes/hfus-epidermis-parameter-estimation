@@ -1,0 +1,53 @@
+# ============================================================
+# Measurement dataset — TEMPLATE
+# ============================================================
+# Copy this file to conf/dataset/<your_dataset>.yaml, fill in the paths /
+# column names / experiments, then run:
+#   uv run src/regression/measure.py dataset=<your_dataset> \
+#       dataset.predictions_dir=outputs/<run>/predictions/postprocessed
+# or drive the whole pipeline for it:
+#   uv run src/pipelines/run_pipeline.py dataset=<your_dataset> checkpoint=<ckpt>
+#
+# `???` marks a value you MUST provide (Hydra errors if left unset).
+# ============================================================
+
+name: ???                       # must match this file's stem
+
+images:
+  dir: ???                      # directory of raw grayscale images
+  glob: "*.tif"                 # image file pattern
+
+# Post-processed .npy masks; usually supplied by predict / run_pipeline.
+predictions_dir: ???
+
+# Regex mapping a file stem to a sample id (group 1). See ultrassompele.yaml.
+id_pattern: '^([^_]+)'
+
+ground_truth:
+  path: ???                     # .xlsx / .csv with the reference values
+  id_column: ???                # column holding the sample id
+  strip_id: true
+
+splits:
+  dir: ???
+  train_file: samples_train.csv
+  test_file: samples_test.csv
+  id_column: x
+
+# Class-index -> semantic name. Must cover every class the feature
+# extractors reference (background / sleb / the measured `layer`).
+classes:
+  background: 0
+  sleb: 1
+  epidermis: 2
+
+# One entry per biomarker; each becomes an output sub-folder.
+#   feature_set: "morphological" | "intensity"
+#   layer:       a class NAME from `classes`
+experiments:
+  thickness:
+    target_column: ???
+    display_name: ???
+    unit: ???
+    feature_set: morphological
+    layer: epidermis

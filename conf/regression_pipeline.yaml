@@ -1,0 +1,31 @@
+# ============================================================
+# Single-model regression pipeline  (src/pipelines/run_regression_pipeline.py)
+# ============================================================
+# Pick one of the three segmentation models, run it over the dataset,
+# post-process the masks and run the full biomarker regression on them.
+# Reuses src/segmentation/predict.py and src/regression/measure.py — no logic is duplicated.
+#
+#   uv run src/pipelines/run_regression_pipeline.py model=residual_unet
+#   uv run src/pipelines/run_regression_pipeline.py model=unet task=thickness
+#   uv run src/pipelines/run_regression_pipeline.py model=attention_unet dataset=<name>
+# ============================================================
+
+defaults:
+  - checkpoints: default
+  - dataset: ultrassompele
+  - _self_
+
+# Which segmentation model to use (key in the checkpoints registry).
+model: residual_unet
+
+run_root: outputs/regression_pipeline/${model}
+task: all
+measure_output_dir: outputs/skin_regression/${model}
+
+predict_overrides: []
+measure_overrides: []
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .

@@ -1,0 +1,4 @@
+# Separate cache directory for 512x512 images so the 224x224 cache is
+# not invalidated when switching between resolutions.
+cache_path: data/cache_512
+njobs: 16

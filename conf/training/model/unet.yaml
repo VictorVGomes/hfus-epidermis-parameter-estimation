@@ -1,0 +1,8 @@
+name: UNet
+
+params:
+  in_channels: 3
+  n_classes: 3  # Number of segmentation classes
+  bilinear: true
+  groupnorm: false
+  weight_init_params:

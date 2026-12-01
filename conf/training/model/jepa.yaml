@@ -1,0 +1,34 @@
+# JEPASegmentation model configuration.
+#
+# Architecture (for large-GPU training):
+#   Context encoder  vit_small_patch16_224 (ImageNet pretrained)
+#                    Last n_unfreeze=6 blocks fine-tuned; the rest frozen.
+#   Target encoder   EMA copy of context encoder (no gradient).
+#   Predictor        Narrow transformer (192-dim, 4 blocks, 6 heads).
+#                    Predicts target patch representations from context ones.
+#   Decoder          4× progressive 2× up-conv: (D, H/16, W/16) → (n_classes, H, W).
+#
+# JEPA loss weight:
+#   jepa_loss_weight: 0.1  — contributes 10 % of total loss as an auxiliary
+#   self-supervised signal that encourages rich patch representations.
+#   Set to 0.0 to run as a plain ViT segmentation model without JEPA.
+#
+# Resolution constraint:
+#   Input H and W must each be multiples of 16 (ViT-S/16 patch size).
+#   Use large_gpu_jepa_datasets (320×320) to satisfy this.
+
+name: JEPASegmentation
+
+params:
+  in_channels: 3
+  n_classes: 3
+  backbone: "vit_small_patch16_224"
+  pretrained: true
+  n_unfreeze: 10             # fine-tune last 10 ViT blocks (only first 2 blocks stay frozen)
+  pred_dim: 192              # predictor hidden dim (½ of embed_dim=384 — intentionally narrow)
+  pred_depth: 4              # number of predictor transformer blocks
+  pred_heads: 6              # attention heads inside predictor
+  decoder_hidden: 256        # first decoder stage channels
+  jepa_loss_weight: 0.1      # λ for auxiliary JEPA loss (0.0 disables it)
+  ema_momentum: 0.996        # τ for target encoder EMA update
+  backbone_lr_scale: 0.1     # backbone LR = base_lr × 0.1  (LLRD)

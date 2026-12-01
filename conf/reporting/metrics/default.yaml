@@ -1,0 +1,31 @@
+# ============================================================
+# Best-checkpoint metric summary — run set
+# ============================================================
+# Consumed by src/reporting/summarize_metrics.py.  For each run it finds the
+# best-`monitor` epoch and reports the other metrics at that same step.
+# Works for any set of TensorBoard runs (not architecture-specific).
+# ============================================================
+
+# key -> {log_dir (relative to repo root), display label, optional notes}
+runs:
+  residual_unet:
+    log_dir: logs/lightning_logs/version_142
+    label: Residual U-Net
+    notes: "v142 — transposed-conv decoder, SWA patience 45"
+  unet:
+    log_dir: logs/lightning_logs/version_139
+    label: U-Net
+    notes: "v139 — bilinear decoder"
+  attention_unet:
+    log_dir: logs/lightning_logs/version_138
+    label: Attention U-Net
+    notes: "v138 — attention gates"
+
+# Scalar tag selected as "best"; other tags are read at that step.
+monitor: val/loss
+mode: min                       # "min" or "max"
+metrics_of_interest:
+  - val/loss
+  - val/f1
+  - val/iou
+  - val/accuracy

@@ -1,0 +1,83 @@
+# Dataset configuration for large-GPU training.
+# Uses 512x512 resolution to leverage extra VRAM freed by batch=16, and a richer
+# augmentation suite to compensate for the smaller number of steps
+# per epoch that comes with the smaller batch size.
+defaults:
+  - splits: ultras_split
+  - cache: large_gpu_cache
+  - lightning_datamodule: large_gpu_datamodule
+
+datasets:
+  train:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 512,
+          "height": 512
+        }
+    augmentations:
+      - name: random_horizontal_flip
+        init_args:
+          p: 0.3
+      - name: random_vertical_flip
+        init_args:
+          p: 0.1
+      - name: random_rotation
+        init_args:
+          degrees: 15
+          p: 0.3
+      - name: random_elastic_deformation
+        init_args:
+          alpha: 80     # scale with resolution (224→1024, ~4x)
+          sigma: 10
+          p: 0.3
+      - name: random_brightness
+        init_args:
+          max_delta: 0.25
+          p: 0.3
+      - name: random_contrast
+        init_args:
+          max_delta: 0.25
+          p: 0.3
+      - name: normalize
+        init_args:
+          mean: [0.449]
+          std: [0.226]
+    keep_ids: ${...splits.train}
+
+
+  valid:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 512,
+          "height": 512
+        }
+    augmentations:
+      - name: normalize
+        init_args:
+          mean: [0.449]
+          std: [0.226]
+    keep_ids: ${...splits.valid}

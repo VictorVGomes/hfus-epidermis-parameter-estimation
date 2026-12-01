@@ -1,0 +1,29 @@
+StochasticWeightAveraging:
+  # SWA LR for JEPA: decoder trains at base_lr, backbone at base_lr × 0.1 via LLRD.
+  # Use the backbone scale as the SWA LR for a conservative average.
+  swa_lrs: 7.3e-3
+  swa_epoch_start: 1.0  # disabled by default — PlateauSWATrigger activates it
+
+PlateauSWATrigger:
+  monitor: "val/loss"
+  patience: 12       # JEPA converges slowly (LLRD + auxiliary loss); allow more patience
+  mode: min
+  min_delta: 0
+
+JEPAEMAUpdate: {}    # no constructor arguments; presence enables EMA updates each batch
+
+EarlyStopping:
+  patience: 50
+  monitor: "val/loss"
+  mode: min
+  verbose: True
+
+ModelCheckpoint:
+  monitor: "val/loss"
+  mode: min
+  save_top_k: 1
+  filename: "best"
+  verbose: True
+
+LearningRateMonitor:
+  logging_interval: epoch

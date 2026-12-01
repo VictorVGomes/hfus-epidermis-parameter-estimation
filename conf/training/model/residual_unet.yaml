@@ -1,0 +1,7 @@
+name: ResidualUNet
+
+params:
+  in_channels: 3
+  n_classes: 3
+  bilinear: false
+  groupnorm: false

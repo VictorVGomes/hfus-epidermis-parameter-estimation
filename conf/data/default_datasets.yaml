@@ -1,0 +1,54 @@
+defaults:
+  - splits: ultras_split2
+  - cache: default_cache
+  - lightning_datamodule: datamodule
+
+datasets:
+  train:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 224,
+          "height": 224
+        }
+    augmentations:
+      - name: random_horizontal_flip
+        init_args:
+          p: 0.1
+      - name: random_rotation
+        init_args:
+          degrees: 6
+          p: 0.1
+    keep_ids: ${...splits.train}
+
+
+  valid:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 224,
+          "height": 224
+        }
+    keep_ids: ${...splits.valid}

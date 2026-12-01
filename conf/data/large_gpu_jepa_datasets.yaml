@@ -1,0 +1,88 @@
+# Dataset config for large-GPU training with JEPASegmentation.
+#
+# Key differences from large_gpu_scratch_datasets:
+#   Resolution     320×320  (must be a multiple of 16 for ViT-S/16 patch size)
+#   Batch          16       (via pretrained_gpu_datamodule — ViT memory footprint)
+#   Augmentation   Scaled proportionally to 320 resolution
+#
+# Uses pretrained_gpu_datamodule (same as DINOv3) since both share a ViT backbone.
+
+defaults:
+  - splits: ultras_split
+  - cache: large_gpu_cache
+  - lightning_datamodule: pretrained_gpu_datamodule
+
+datasets:
+  train:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 320,
+          "height": 320
+        }
+    augmentations:
+      - name: random_horizontal_flip
+        init_args:
+          p: 0.3
+      - name: random_vertical_flip
+        init_args:
+          p: 0.1
+      - name: random_rotation
+        init_args:
+          degrees: 15
+          p: 0.3
+      - name: random_elastic_deformation
+        init_args:
+          alpha: 85    # scaled for 224→320 (~1.43×); 60 × 1.43 ≈ 85
+          sigma: 10
+          p: 0.3
+      - name: random_brightness
+        init_args:
+          max_delta: 0.25
+          p: 0.3
+      - name: random_contrast
+        init_args:
+          max_delta: 0.25
+          p: 0.3
+      - name: normalize
+        init_args:
+          mean: [0.449]
+          std: [0.226]
+    keep_ids: ${...splits.train}
+
+
+  valid:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 320,
+          "height": 320
+        }
+    augmentations:
+      - name: normalize
+        init_args:
+          mean: [0.449]
+          std: [0.226]
+    keep_ids: ${...splits.valid}

@@ -1,0 +1,34 @@
+# ============================================================
+# Training-curve reporting — run set
+# ============================================================
+# Shared by src/reporting/extract_curves.py (TensorBoard scalars -> CSV) and
+# src/reporting/plot_curves.py (CSV -> figures).  Point `runs` at the versions you
+# want to compare; everything downstream is derived from this list.
+# ============================================================
+
+# key -> {log_dir (relative to repo root), display label, checkpoint epoch}
+# The key is used as the CSV filename prefix and fixes plot/colour order.
+runs:
+  unet:
+    log_dir: logs/lightning_logs/version_139
+    label: U-Net
+    checkpoint_epoch: 182
+  attention_unet:
+    log_dir: logs/lightning_logs/version_138
+    label: Attention U-Net
+    checkpoint_epoch: 167
+  residual_unet:
+    log_dir: logs/lightning_logs/version_142
+    label: Residual U-Net
+    checkpoint_epoch: 193
+
+csv_dir: outputs/training_curves
+plots_dir: outputs/training_curves/plots
+
+# Paired train/val metrics to plot: tag suffix -> axis label.
+# (extract writes every scalar tag; this list only drives the plots.)
+metrics:
+  loss: Loss
+  accuracy: Accuracy
+  f1: "F1 (macro)"
+  iou: "IoU (macro)"

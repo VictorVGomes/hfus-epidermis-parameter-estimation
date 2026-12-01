@@ -1,0 +1,7 @@
+# Datamodule config for large-GPU training with pretrained encoder models.
+# Uses batch=16 (same as scratch) because pretrained ViT/EfficientNet
+# encoders have significantly higher memory footprint than scratch UNet-style models.
+# 8 workers with pin_memory keeps the GPU fully fed without CPU bottleneck.
+num_workers: 8
+batch_size: 16
+pin_memory: true

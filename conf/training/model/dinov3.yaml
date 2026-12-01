@@ -1,0 +1,8 @@
+name: DINOv3Segmentation
+
+params:
+  in_channels: 3
+  n_classes: 3
+  n_unfreeze: 3          # fine-tune last 3 ViT blocks
+  proj_dim: 96           # per-stage projection width (4 × 96 = 384 fused channels)
+  backbone_lr_scale: 0.1 # backbone LR = base_lr × 0.1 (LLRD via get_parameter_groups)

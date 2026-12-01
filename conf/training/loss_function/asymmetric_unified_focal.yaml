@@ -1,0 +1,7 @@
+name: asymmetric_unified_focal
+
+kwargs:
+  weight: 0.5
+  delta: 0.7        # FN weight in Tversky; 0.7 penalises missed thin layers more than FP
+  gamma_focal: 2.0  # standard focal exponent — heavily down-weights easy background pixels
+  gamma_tversky: 0.75  # standard Tversky focal exponent

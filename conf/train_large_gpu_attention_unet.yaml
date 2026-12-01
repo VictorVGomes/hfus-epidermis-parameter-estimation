@@ -1,0 +1,62 @@
+# ============================================================
+# Large-GPU Training Configuration — AttentionUNet (from scratch)
+# ============================================================
+#
+# Hardware target: GPU with ≥40 GB VRAM (A100, H100, RTX 4090+)
+#
+# Model:        AttentionUNet (Oktay et al., MIDL 2018)
+#               Soft attention gates on skip connections help the decoder
+#               focus on task-relevant spatial regions.  Well-suited for
+#               ultrasound where lesion boundaries are low-contrast.
+# Resolution:   1024×1024
+# Batch size:   16  (large_gpu_datamodule)
+# Precision:    bf16-mixed
+# LR:           2e-3  (was scaled for batch=64; consider reverting to 5e-4)
+# Scheduler:    linear warmup + cosine annealing
+# SWA:          PlateauSWATrigger (patience=7) → starts weight averaging when
+#               gradient descent stops making meaningful progress
+#
+# Usage:
+#   python src/segmentation/train.py --config-name=train_large_gpu_attention_unet
+#
+# This config is the explicit large-GPU companion to train_attention_unet.yaml.
+# It supersedes train_large_gpu.yaml (which also defaults to AttentionUNet
+# but lacks model-specific documentation).
+# ============================================================
+
+defaults:
+  - training/default_training
+  - data/large_gpu_scratch_datasets
+  - postprocessing/default_postprocessing
+  - override training/model: attention_unet
+  - override training/callbacks: attention_unet_callbacks
+  - _self_
+
+hydra:
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.override_dirname}
+  sweeper:
+    params:
+      training.callbacks.StochasticWeightAveraging.swa_lrs: "7.3e-3,2.3e-3,9e-4,1e-4"
+
+training:
+  trainer:
+    precision: "bf16-mixed"
+    accumulate_grad_batches: 1
+    sync_batchnorm: true
+
+  optimizer:
+    name: AdamW
+    parameters:
+      lr: 2.0e-3
+      eps: 1.0e-8
+
+  scheduler:
+    use_warmup: yes
+    warmup_parameters:
+      start_factor: 0.1
+      end_factor: 1.0
+      min_factor: 0.0
+      num_warmup_steps: 250
+      num_training_steps: 5000

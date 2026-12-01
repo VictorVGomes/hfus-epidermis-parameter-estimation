@@ -1,0 +1,23 @@
+# SegmentationModelPT config optimized for large-GPU training.
+#
+# Architecture: DeepLabV3Plus
+#   - Atrous Spatial Pyramid Pooling (ASPP) captures multi-scale context
+#     without losing resolution — especially valuable for ultrasound where
+#     lesion boundaries appear at multiple scales.
+#   - The decoder refines boundaries using low-level encoder features.
+#   - Outperforms plain Unet and FPN on semantic segmentation benchmarks.
+#
+# Encoder: se_resnext50_32x4d
+#   - Squeeze-and-Excitation blocks add channel attention at no extra spatial cost.
+#   - 32×4d grouped convolutions improve representational capacity over ResNet-50.
+#   - Pretrained on ImageNet: strong features out of the box.
+#   - Lighter than EfficientNet-B4 while still being more capable than ResNet-34.
+#
+name: SegmentationModelPT
+
+params:
+  model_name: DeepLabV3Plus
+  in_channels: 3
+  n_classes: 3
+  encoder_name: se_resnext50_32x4d
+  encoder_weights: imagenet

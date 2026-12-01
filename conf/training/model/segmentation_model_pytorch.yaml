@@ -1,0 +1,8 @@
+name: SegmentationModelPT
+
+params:
+  model_name: DPT  # Model name from segmentation_models_pytorch (Unet, Unet++, MAnet, LinkNet, FPN, PSPNet, PAN, DeepLabV3, DeepLabV3Plus, etc.)
+  in_channels: 3
+  n_classes: 3  # Number of segmentation classes
+  encoder_name: tu-vit_base_patch16_224 # se_resnet152  # Encoder backbone
+  encoder_weights: imagenet  # Pretrained weights

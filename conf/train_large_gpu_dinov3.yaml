@@ -1,0 +1,82 @@
+# ============================================================
+# Large-GPU Training Configuration — DINOv3Segmentation
+# ============================================================
+#
+# Hardware target: GPU with ≥40 GB VRAM (A100, H100, RTX 4090+)
+#
+# Model:        DINOv3Segmentation
+#               ViT-S/16 backbone (DINO pretrained on ImageNet-21k) with a
+#               progressive 4-stage bilinear + conv decoder.  Multi-scale
+#               feature aggregation from 3 ViT stages captures both fine
+#               boundaries and coarse lesion shapes.
+#
+# Large-GPU improvements over base dinov3.yaml:
+#   n_unfreeze   3 → 10  More ViT blocks fine-tuned; only first 2 blocks stay frozen.
+#                        Ultrasound is OOD from ImageNet — more backbone adaptation needed.
+#   Resolution   224 → 320   VRAM freed by batch=16 used for higher resolution
+#   Batch        16          Standard batch; extra VRAM used for resolution
+#
+# Resolution:   640×640  (must be a multiple of patch size 16)
+# Batch size:   16  (pretrained_gpu_datamodule)
+# Precision:    bf16-mixed
+#
+# LR strategy — LLRD (Layer-wise LR Decay):
+#   Decoder LR (base_lr):      5e-4
+#   Backbone LR (×0.1 scale):  5e-5
+#   LLRD is handled automatically by DINOv3Segmentation.get_parameter_groups()
+#   when configure_optimizers detects the method on the model.
+#   NO scaling with batch size — ViT-S is sensitive; keep base LR conservative.
+#
+# Scheduler:    linear warmup (950 steps) + cosine annealing (19 000 total)
+#   303 samples / 16 batch ≈ 19 steps/epoch × 1 000 epochs ≈ 19 000 total steps
+#   Using 19 000 total steps.
+#
+# SWA:          PlateauSWATrigger (patience=12) — DINOv3 with LLRD converges
+#               slowly; SWA averaging begins only when gradient steps stop helping.
+# Early stop:   patience=50
+#
+# Usage:
+#   python src/segmentation/train.py --config-name=train_large_gpu_dinov3
+#
+# Run with asymmetric focal loss for class imbalance:
+#   python src/segmentation/train.py --config-name=train_large_gpu_dinov3 \
+#       "override training/loss_function=asymmetric_unified_focal"
+# ============================================================
+
+defaults:
+  - training/default_training
+  - data/large_gpu_dinov3_datasets
+  - postprocessing/default_postprocessing
+  - override training/model: dinov3_large_gpu
+  - override training/callbacks: dinov3_callbacks
+  - _self_
+
+hydra:
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.override_dirname}
+  sweeper:
+    params:
+      training.callbacks.StochasticWeightAveraging.swa_lrs: "7.3e-3,2.3e-3,9e-4,1e-4"
+
+training:
+  trainer:
+    precision: "bf16-mixed"
+    accumulate_grad_batches: 1
+    sync_batchnorm: true
+
+  optimizer:
+    name: AdamW
+    parameters:
+      lr: 5.0e-4          # base LR for decoder; backbone gets 5e-5 via LLRD
+      eps: 1.0e-8
+      weight_decay: 1.0e-4  # L2 on backbone weights helps prevent catastrophic forgetting
+
+  scheduler:
+    use_warmup: yes
+    warmup_parameters:
+      start_factor: 0.1
+      end_factor: 1.0
+      min_factor: 0.0
+      num_warmup_steps: 950     # ~5 % of total (303/16 × 1000 ≈ 19 000 steps)
+      num_training_steps: 19000

@@ -1,0 +1,29 @@
+# ============================================================
+# Prediction Configuration — ultrassompele dataset
+# ============================================================
+#
+# Loads a trained model checkpoint and predicts on every image
+# in data/ultrassompele (no ground truth).  Saves 3-panel PNG
+# comparison images:
+#   Input image | Raw prediction | Post-processed prediction
+#
+# Preprocessing (resize resolution, normalisation) is read automatically
+# from the .hydra/config.yaml saved alongside the checkpoint — it always
+# matches what the model was trained with.
+#
+# Usage:
+#   uv run src/segmentation/predict.py checkpoint=/path/to/best.ckpt
+#   uv run src/segmentation/predict.py checkpoint=... data.base_path=data/ultrassompele
+# ============================================================
+
+defaults:
+  - postprocessing/default_postprocessing
+  - _self_
+
+# Path to the trained model checkpoint (.ckpt file) — required
+checkpoint: outputs\2026-03-16\20-26-15\residual_unet-epoch=154-val\loss=0.3672.ckpt
+
+data:
+  base_path: data/ultrassompele
+  batch_size: 8
+  num_workers: 2

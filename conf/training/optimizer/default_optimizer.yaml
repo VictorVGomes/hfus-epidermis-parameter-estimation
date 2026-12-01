@@ -1,0 +1,4 @@
+name: AdamW
+parameters:
+  lr: 5.0e-4
+  eps: 1.0e-8

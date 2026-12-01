@@ -1,0 +1,62 @@
+# ============================================================
+# End-to-end pipeline orchestrator  (src/pipelines/run_pipeline.py)
+# ============================================================
+# Chains the whole thing for ONE dataset with deterministic run dirs so
+# each stage can find the previous stage's outputs:
+#
+#   train  ->  predict  ->  measure  ->  report
+#
+# Every stage is a separate Hydra app invoked via `uv run`; this file only
+# decides which stages run and threads paths between them.  Nothing about
+# the dataset is hardcoded — it all comes from the `dataset` group.
+#
+# Examples:
+#   # measure + report from an existing checkpoint (skip training):
+#   uv run src/pipelines/run_pipeline.py checkpoint=outputs/<run>/best.ckpt \
+#       stages.train=false
+#
+#   # full run on another dataset:
+#   uv run src/pipelines/run_pipeline.py dataset=<name> stages.train=true \
+#       train_config=train_residual_unet
+#
+#   # see the commands without running them:
+#   uv run src/pipelines/run_pipeline.py checkpoint=... dry_run=true
+# ============================================================
+
+defaults:
+  - dataset: ultrassompele
+  - _self_
+
+# Which stages to run, in order.
+stages:
+  train: false
+  predict: true
+  measure: true
+  report: false
+
+# Trained checkpoint. Required unless stages.train=true (in which case it
+# is produced by the train stage and this value is ignored).
+checkpoint: null
+
+# Root for this pipeline's run dirs; sub-dirs train/ and predict/ live here.
+run_root: outputs/pipeline/${dataset.name}
+
+# Training entry config (per-architecture) + free-form extra overrides.
+train_config: train_residual_unet
+train_overrides: []
+
+# Free-form extra CLI overrides forwarded to predict / measure.
+predict_overrides: []
+measure_overrides: []
+
+# Which experiment(s) the measure stage runs ("all" or one name).
+task: all
+measure_output_dir: outputs/skin_regression
+
+# Print the commands instead of executing them.
+dry_run: false
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .

@@ -1,0 +1,67 @@
+# ============================================================
+# Measurement dataset — ultrassompele
+# ============================================================
+# Everything the regression stage (src/regression/measure.py) needs to know about
+# ONE dataset.  To measure a different dataset, copy this file, edit the
+# paths / column names / experiments, and select it with
+#   uv run src/regression/measure.py dataset=<name>
+# Nothing about the dataset is hardcoded in the Python code.
+# ============================================================
+
+name: ultrassompele
+
+# Raw grayscale images (used by intensity/echogenicity features).
+images:
+  dir: data/ultrassompele
+  glob: "*.tif"
+
+# Post-processed segmentation masks (.npy, class-index arrays).
+# This is intentionally mandatory: it is produced by src/segmentation/predict.py and
+# points at a specific run's output.  The pipeline orchestrator
+# (src/pipelines/run_pipeline.py) fills it in automatically.
+predictions_dir: ???
+
+# How to turn a file stem (e.g. "P01_29_ANOS") into a patient/sample id
+# that matches the ground-truth and split files ("P01").  Regex: group 1
+# is the id.  Default keeps everything up to the first underscore.
+id_pattern: '^([^_]+)'
+
+# Ground-truth table (thickness / echogenicity reference values).
+ground_truth:
+  path: data/ultrassompele/DADOS_NUMERICOS.xlsx
+  id_column: PARTICIPANTE
+  strip_id: true            # str.strip() the id column before matching
+
+# Train / test split membership (patient ids, not image indices).
+splits:
+  dir: data/ultrassompele_splits
+  train_file: samples_train.csv
+  test_file: samples_test.csv
+  id_column: x
+
+# Class-index → semantic-name map for the segmentation masks.
+# The feature extractors reference classes by NAME, so the same code
+# works for any class layout as long as this map is correct.
+classes:
+  background: 0
+  sleb: 1
+  epidermis: 2
+
+# One regression experiment per biomarker.  Each key becomes an output
+# sub-folder under output_dir.
+#   feature_set: "morphological" (column-height stats of `layer`) or
+#                "intensity"     (grayscale stats inside `layer`).
+#   layer:       class NAME (must exist in `classes` above) to measure.
+experiments:
+  thickness:
+    target_column: ESPESSURA_EPIDERME
+    display_name: Epidermis thickness
+    unit: "μm"
+    feature_set: morphological
+    layer: epidermis
+  echogenicity:
+    target_column: ECOGENICIDADE_EPIDERME
+    display_name: Epidermis echogenicity
+    unit: a.u.
+    feature_set: intensity
+    layer: epidermis

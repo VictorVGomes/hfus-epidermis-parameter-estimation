@@ -1,0 +1,16 @@
+# Available options: dice, combined, focal, tversky, crossentropy
+name: "combined"
+# name: "dicefocal"
+kwargs:
+#   focal_gamma: 2.5
+#   focal_alpha: [1., 10., 10.]
+#   weighting_factor: 2
+  # combined:
+  dice_weight: 0.6  # Weight for Dice Loss in combined loss (0-1)
+  ce_weight: [1.0, 25.0, 25.0]  # Weights for each class [background, class1, class2]
+  # For Focal Loss:
+  # gamma: 2.0  # Focusing parameter
+  # alpha: null  # Class balancing factor
+  # For Tversky Loss:
+  # alpha: 0.7  # Weight for false negatives
+  # beta: 0.3   # Weight for false positives

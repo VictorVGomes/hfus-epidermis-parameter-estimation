@@ -1,0 +1,25 @@
+StochasticWeightAveraging:
+  swa_lrs: 7.3e-3   # SWA LR for ViT-based pretrained model — well below base LR
+  swa_epoch_start: 1.0  # fallback: disabled by default — PlateauSWATrigger activates it
+
+PlateauSWATrigger:
+  monitor: "val/loss"
+  patience: 10       # ViT-based models converge more slowly; allow more patience
+  mode: min
+  min_delta: 0
+
+EarlyStopping:
+  patience: 40
+  monitor: "val/loss"
+  mode: min
+  verbose: True
+
+ModelCheckpoint:
+  monitor: "val/loss"
+  mode: min
+  save_top_k: 1
+  filename: "best"
+  verbose: True
+
+LearningRateMonitor:
+  logging_interval: epoch

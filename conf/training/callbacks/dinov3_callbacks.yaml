@@ -1,0 +1,28 @@
+StochasticWeightAveraging:
+  # SWA LR for DINOv3: applied to the full parameter set after trigger.
+  # The decoder normally trains at base_lr; backbone at base_lr × 0.1 via LLRD.
+  # SWA averaging needs a single low LR — use the backbone scale.
+  swa_lrs: 7.3e-3
+  swa_epoch_start: 1.0  # fallback: disabled by default — PlateauSWATrigger activates it
+
+PlateauSWATrigger:
+  monitor: "val/loss"
+  patience: 12       # DINOv3 converges slowly with LLRD; allow more patience
+  mode: min
+  min_delta: 0       # tighter delta — DINOv3 improvements are more incremental
+
+EarlyStopping:
+  patience: 50       # generous: LLRD + SWA needs room to fully converge
+  monitor: "val/loss"
+  mode: min
+  verbose: True
+
+ModelCheckpoint:
+  monitor: "val/loss"
+  mode: min
+  save_top_k: 1
+  filename: "best"
+  verbose: True
+
+LearningRateMonitor:
+  logging_interval: epoch

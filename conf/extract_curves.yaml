@@ -1,0 +1,11 @@
+# Entry point: extract TensorBoard scalars to CSV (src/reporting/extract_curves.py)
+#   uv run src/reporting/extract_curves.py
+#   uv run src/reporting/extract_curves.py curves.csv_dir=outputs/my_curves
+defaults:
+  - reporting/curves@curves: default
+  - _self_
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .

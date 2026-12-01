@@ -1,0 +1,96 @@
+# ============================================================
+# Local Training Configuration — JEPASegmentation (best)
+# ============================================================
+#
+# Hardware target: laptop / workstation (CPU or single small GPU)
+#
+# Key design decisions
+# ─────────────────────
+# Loss — asymmetric_unified_focal:
+#   Outperforms combined dice+CE on imbalanced medical segmentation.
+#   Skin layers (SLEB/epidermis) occupy far less area than background,
+#   so the focal + Tversky asymmetry handles the imbalance automatically.
+#
+# n_unfreeze = 6:
+#   ViT-S has 12 blocks.  Unfreezing half gives meaningful adaptation while
+#   keeping strong pretrained representations in the first 6 blocks.
+#   Going higher risks overfitting with only ~300 samples.
+#
+# jepa_loss_weight = 0.05:
+#   Auxiliary self-supervised signal regularises the encoder but should not
+#   compete with the primary segmentation objective.  0.1 risks pulling
+#   features toward reconstruction at the cost of boundary sharpness.
+#
+# ema_momentum = 0.998:
+#   Slower target-encoder updates than the default 0.996 — more stable
+#   self-supervised signal in the low-data regime.
+#
+# pred_depth = 3:
+#   Shallower predictor reduces overfitting with ~300 samples.
+#   The I-JEPA paper shows 3-block predictors match 4-block ones at scale.
+#
+# backbone_lr_scale = 0.05:
+#   More conservative than 0.1 — backbone LR = 5e-4 × 0.05 = 2.5e-5.
+#   With limited data the pretrained features should adapt very slowly.
+#
+# weight_decay = 1e-2:
+#   Strong regularisation for ViT fine-tuning on small datasets.
+#   ViT papers (MAE, DINOv2) typically use 0.05; 1e-2 is a safe middle ground.
+#
+# gradient_clip_val = 0.5:
+#   Tighter than the default 1.0 — ViT attention layers are sensitive to
+#   large gradient spikes, especially early in fine-tuning.
+#
+# Scheduler — warmup (5 %) + cosine:
+#   303 samples / 16 batch ≈ 19 steps/epoch × 1 000 epochs = 19 000 steps.
+#   950-step linear warmup prevents early instability in unfrozen blocks.
+#
+# Usage:
+#   uv run src/segmentation/train.py --config-name=train_jepa
+# ============================================================
+
+defaults:
+  - training/default_training
+  - data/jepa_datasets
+  - postprocessing/default_postprocessing
+  - override training/model: jepa
+  - override training/callbacks: jepa_callbacks
+  - override training/loss_function: default_loss
+  - _self_
+
+hydra:
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.override_dirname}
+
+training:
+  trainer:
+    max_epochs: 1000
+    precision: 32               # bf16 requires Ampere+; safe default for local
+    accumulate_grad_batches: 1
+    sync_batchnorm: false       # single device
+    gradient_clip_val: 0.5      # tighter clipping for ViT stability
+
+  model:
+    params:
+      n_unfreeze: 8             # unfreeze last 8 of 12 ViT-S blocks
+      pred_depth: 3             # shallower predictor — less overfitting risk
+      jepa_loss_weight: 0.05    # regularise, don't compete with segmentation
+      ema_momentum: 0.998       # slower target updates = more stable signal
+      backbone_lr_scale: 0.05   # backbone LR = base_lr × 0.05 = 2.5e-5
+
+  optimizer:
+    name: AdamW
+    parameters:
+      lr: 5.0e-4
+      eps: 1.0e-8
+      weight_decay: 1.0e-2      # strong regularisation for small dataset
+
+  scheduler:
+    use_warmup: yes
+    warmup_parameters:
+      start_factor: 0.1
+      end_factor: 1.0
+      min_factor: 0.0
+      num_warmup_steps: 950     # 5 % of 19 000
+      num_training_steps: 19000

@@ -1,0 +1,70 @@
+# ============================================================
+# Large-GPU Training Configuration — JEPASegmentation
+# ============================================================
+#
+# Hardware target: GPU with ≥40 GB VRAM (A100, H100, RTX 4090+)
+#
+# Model:        JEPASegmentation
+#               ViT-S/16 (ImageNet pretrained) context encoder with an EMA
+#               target encoder and a narrow transformer predictor.  The JEPA
+#               auxiliary loss (λ=0.1) encourages rich patch representations
+#               alongside the primary segmentation loss.  A 4-stage progressive
+#               2× up-conv decoder maps patch tokens to dense logits.
+#
+# Resolution:   320×320  (multiple of patch size 16; ViT spatial grid: 20×20)
+# Batch size:   16  (pretrained_gpu_datamodule)
+# Precision:    bf16-mixed
+#
+# LR strategy — LLRD (Layer-wise LR Decay):
+#   Decoder + predictor LR (base_lr):   5e-4
+#   Backbone LR (× 0.1 scale):          5e-5
+#   LLRD handled by JEPASegmentation.get_parameter_groups().
+#   Conservative LR — ViT-S is sensitive; matches DINOv3 large-GPU setting.
+#
+# Scheduler:    linear warmup (950 steps) + cosine annealing (19 000 total)
+#   303 samples / 16 batch ≈ 19 steps/epoch × 1 000 epochs ≈ 19 000 total steps
+#
+# SWA:          PlateauSWATrigger (patience=12)
+# Early stop:   patience=50
+#
+# Usage:
+#   python src/segmentation/train.py --config-name=train_large_gpu_jepa
+# ============================================================
+
+defaults:
+  - training/default_training
+  - data/large_gpu_jepa_datasets
+  - postprocessing/default_postprocessing
+  - override training/model: jepa
+  - override training/callbacks: jepa_callbacks
+  - _self_
+
+hydra:
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.override_dirname}
+  sweeper:
+    params:
+      training.callbacks.StochasticWeightAveraging.swa_lrs: "7.3e-3,2.3e-3,9e-4,1e-4"
+
+training:
+  trainer:
+    precision: "bf16-mixed"
+    accumulate_grad_batches: 1
+    sync_batchnorm: true
+
+  optimizer:
+    name: AdamW
+    parameters:
+      lr: 5.0e-4          # base LR for decoder + predictor; backbone gets 5e-5 via LLRD
+      eps: 1.0e-8
+      weight_decay: 1.0e-4
+
+  scheduler:
+    use_warmup: yes
+    warmup_parameters:
+      start_factor: 0.1
+      end_factor: 1.0
+      min_factor: 0.0
+      num_warmup_steps: 950     # ~5 % of total (303/16 × 1000 ≈ 19 000 steps)
+      num_training_steps: 19000

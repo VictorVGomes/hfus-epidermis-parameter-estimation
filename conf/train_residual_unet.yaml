@@ -1,0 +1,25 @@
+# Training configuration for ResidualUNet
+#
+# Residual U-Net replaces every double-conv block with a residual block
+# (He et al., CVPR 2016), improving gradient flow and convergence speed
+# when training from scratch on small datasets.
+#
+# Usage:
+#   python src/segmentation/train.py --config-name=train_residual_unet
+#
+# To override the loss function, e.g.:
+#   python src/segmentation/train.py --config-name=train_residual_unet \
+#       "override training/loss_function=asymmetric_unified_focal"
+
+defaults:
+  - training/default_training
+  - data/scratch_datasets
+  - _self_
+  - postprocessing/default_postprocessing
+  - override training/model: residual_unet
+  - override training/callbacks: residual_unet_callbacks
+
+hydra:
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.override_dirname}

@@ -1,0 +1,30 @@
+# ============================================================
+# Parameter-count reporting — model set
+# ============================================================
+# Consumed by src/reporting/count_params.py.  Each entry is instantiated via Hydra
+# (`_target_` + constructor kwargs), so any architecture in
+# src/models/architectures can be counted without touching the code.
+# ============================================================
+
+models:
+  residual_unet:
+    label: Residual U-Net (v142)
+    model:
+      _target_: src.models.architectures.residual_unet.ResidualUNet
+      in_channels: 3
+      n_classes: 3
+      bilinear: false
+  unet:
+    label: U-Net (v139)
+    model:
+      _target_: src.models.architectures.unet.UNet
+      in_channels: 3
+      n_classes: 3
+      bilinear: true
+  attention_unet:
+    label: Attention U-Net (v138)
+    model:
+      _target_: src.models.architectures.attention_unet.AttentionUNet
+      in_channels: 3
+      n_classes: 3
+      bilinear: false

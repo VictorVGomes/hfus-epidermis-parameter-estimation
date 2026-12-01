@@ -1,0 +1,52 @@
+# ============================================================
+# Diagram content — Residual U-Net pipeline
+# ============================================================
+# Semantic content for the three publication diagrams (drawing geometry
+# and the grayscale palette stay in src/reporting/make_diagrams.py; everything that
+# describes *this* model / dataset lives here).  When the best model
+# changes, point conf/make_diagrams.yaml at a different file in this group
+# instead of editing Python.
+# ============================================================
+
+output_dir: outputs/diagrams
+
+input:
+  channels: 3
+  resolution: 224
+  normalize:
+    mean: 0.449
+    std: 0.226
+
+# raw pixel value -> encoded class index (+ name).  Drives the
+# preprocessing SingleChannelEncoder box and the post-processing legend.
+classes:
+  - {name: Background, raw: 0,   value: 0}
+  - {name: SLEB,       raw: 128, value: 1}
+  - {name: Epidermis,  raw: 255, value: 2}
+
+preprocessing:
+  # Training-only augmentation boxes (rendered two per row).
+  augmentations:
+    - "Random Horizontal Flip\np = 0.10"
+    - "Random Rotation  ±6°\np = 0.10"
+
+architecture:
+  title: "Residual U-Net  —  Architecture"
+  # Each stage: [label, channels, resolution, type]
+  # type ∈ {io, encoder, bottleneck, decoder}
+  stages:
+    - [Input,  3,    224, io]
+    - ["",     64,   224, encoder]
+    - ["",     128,  112, encoder]
+    - ["",     256,  56,  encoder]
+    - ["",     512,  28,  encoder]
+    - ["",     1024, 14,  bottleneck]
+    - ["",     512,  28,  decoder]
+    - ["",     256,  56,  decoder]
+    - ["",     128,  112, decoder]
+    - ["",     64,   224, decoder]
+    - [Output, 3,    224, io]
+  # (encoder_index, decoder_index) skip-connection pairs.
+  skip_pairs: [[1, 9], [2, 8], [3, 7], [4, 6]]
+  flow_legend: "↘ MaxPool 2×2 + ResBlock  /  ↗ TranspConv 2× + concat + ResBlock"
+  block_note: "Each ResBlock: Conv3×3 → BN + ReLU → Conv3×3 → BN + residual (1×1 proj) → ReLU"

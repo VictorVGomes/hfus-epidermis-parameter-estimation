@@ -1,0 +1,68 @@
+# ============================================================
+# Large-GPU Training Configuration — TimmModel (pretrained encoder)
+# ============================================================
+#
+# Hardware target: GPU with ≥40 GB VRAM (A100, H100, RTX 4090+)
+#
+# Model:        TimmModel — UnetPlusPlus decoder + EfficientNet-B4 encoder
+#               EfficientNet-B4 (ImageNet pretrained) gives richer features
+#               than a from-scratch encoder.  UnetPlusPlus nested skip
+#               connections reduce the reliance on very deep encoders.
+# Resolution:   768×768  (EffNet-B4 handles arbitrary resolutions)
+# Batch size:   16  (pretrained_gpu_datamodule — EffNet-B4 is 2× heavier than ResNet-34)
+# Preprocessing: encoder-specific ImageNet stats via get_preprocessing_fn
+# Precision:    bf16-mixed
+#
+# LR strategy:  Conservative for pretrained encoders.
+#   base_lr = 5e-4, batch=16 (base) → lr = 1e-3 kept but could reduce to 5e-4
+#   Using 0.5× factor because pretrained weights are sensitive to large LR spikes.
+#
+# Scheduler:    linear warmup (500 steps) + cosine annealing
+#   303 samples / 16 batch ≈ 19 steps/epoch × 1 000 epochs = 19 000 total steps
+#   Warmup = 5 % ≈ 500 steps
+#
+# Usage:
+#   python src/segmentation/train.py --config-name=train_large_gpu_timm
+#
+# Override encoder (no file edit needed):
+#   python src/segmentation/train.py --config-name=train_large_gpu_timm \
+#       "training.model.params.encoder_name=resnext50_32x4d"
+# ============================================================
+
+defaults:
+  - training/default_training
+  - data/large_gpu_timm_datasets
+  - postprocessing/default_postprocessing
+  - override training/model: timm_model_large_gpu
+  - override training/callbacks: timm_model_callbacks
+  - _self_
+
+hydra:
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.override_dirname}
+  sweeper:
+    params:
+      training.callbacks.StochasticWeightAveraging.swa_lrs: "7.3e-3,2.3e-3,9e-4,1e-4"
+
+training:
+  trainer:
+    precision: "bf16-mixed"
+    accumulate_grad_batches: 1
+    sync_batchnorm: true
+
+  optimizer:
+    name: AdamW
+    parameters:
+      lr: 1.0e-3          # conservative for pretrained encoder; 5e-4 also viable at batch=16
+      eps: 1.0e-8
+      weight_decay: 1.0e-4  # L2 regularisation on encoder weights
+
+  scheduler:
+    use_warmup: yes
+    warmup_parameters:
+      start_factor: 0.1
+      end_factor: 1.0
+      min_factor: 0.0
+      num_warmup_steps: 500     # ~5 % of total (303/16 × 1000 ≈ 19 000 steps)
+      num_training_steps: 10000

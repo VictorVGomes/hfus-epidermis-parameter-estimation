@@ -1,0 +1,5 @@
+name: ConnectedComponentAnalysis
+init:
+  min_size: 20
+  keep_largest: true
+  connectivity: 1

@@ -1,0 +1,3 @@
+name: HoleFilling
+init:
+  min_hole_size: 20

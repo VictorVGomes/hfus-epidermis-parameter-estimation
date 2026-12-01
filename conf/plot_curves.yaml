@@ -1,0 +1,11 @@
+# Entry point: plot training curves from extracted CSVs (src/reporting/plot_curves.py)
+#   uv run src/reporting/plot_curves.py
+#   uv run src/reporting/plot_curves.py curves.plots_dir=outputs/my_plots
+defaults:
+  - reporting/curves@curves: default
+  - _self_
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .

@@ -1,0 +1,177 @@
+[build-system]
+requires = ["flit_core >=3.2,<4", "setuptools<82,>=70.0.0"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "src"
+version = "0.0.1"
+description = "Segment-then-estimate pipeline for epidermis thickness and echogenicity from high-frequency ultrasound images."
+authors = [
+  { name = "UNICAMP" },
+]
+license = { file = "LICENSE" }
+readme = "README.md"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License"
+]
+requires-python = ">=3.12.0"
+
+dependencies = [
+    "tqdm >=4.65.0",
+    "numpy >=1.24.0",
+    "pandas >=2.1.0",
+    "scikit-learn >=1.3.0",
+    "scipy >=1.11.0",
+    "ruff >=0.5.0",
+    "isort >=5.12.0",
+    "python-dotenv >= 1.0.0",
+    "loguru >= 0.7.0",
+    "lightning >= 2.5.0",
+    "hydra-core >= 1.3.1",
+    "tensorboardX >= 2.6.4",
+    "torch >= 2.6.0",
+    "torchvision >= 0.21.0",
+    "mpire>=2.10.2",
+    "matplotlib>=3.10.8",
+    "opencv-python>=4.11.0.86",
+    "openpyxl>=3.1.5",
+    "pre-commit>=4.5.1",
+    "pytest>=8.0.0",
+    "pytest-cov>=4.1.0",
+    "ipywidgets>=8.1.8",
+    "setuptools<82,>=70.0.0",
+    "segmentation-models-pytorch>=0.5.0",
+    "timm>=0.9.0",
+    "tensorboard>=2.20.0",
+    "streamlit>=1.60.0",
+    "ty>=0.0.63",
+]
+
+
+
+[tool.ruff]
+line-length = 79
+indent-width = 4
+src = ["src"]
+include = ["pyproject.toml", "src/**/*.py"]
+exclude = [
+    ".bzr",
+    ".direnv",
+    ".eggs",
+    ".git",
+    ".git-rewrite",
+    ".hg",
+    ".ipynb_checkpoints",
+    ".ty_cache",
+    ".nox",
+    ".pants.d",
+    ".pyenv",
+    ".pytest_cache",
+    ".pytype",
+    ".ruff_cache",
+    ".svn",
+    ".tox",
+    ".venv",
+    ".vscode",
+    "__pypackages__",
+    "_build",
+    "buck-out",
+    "build",
+    "dist",
+    "node_modules",
+    "site-packages",
+    "venv",
+]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[tool.ruff.format]
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+
+[tool.ruff.lint.isort]
+known-first-party = ["src"]
+force-sort-within-sections = true
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.src]
+# Only type-check our own package.
+include = ["src"]
+
+[[tool.ty.overrides]]
+# torch / lightning / torchmetrics / sklearn / OmegaConf are heavily dynamic
+# and their stubs don't model the runtime precisely, so type errors here are
+# overwhelmingly false positives. ty stays strict on the pipeline entry-point
+# scripts (measure, predict, inference, app, fit_regressors, make_diagrams,
+# build_release, run_*).
+include = [
+    "src/models/**",
+    "src/data/**",
+    "src/regression/regression_utils.py",
+    "src/segmentation/postprocess.py",
+    "src/segmentation/train.py",
+]
+
+[tool.ty.overrides.rules]
+invalid-argument-type = "ignore"
+unresolved-attribute = "ignore"
+missing-argument = "ignore"
+invalid-return-type = "ignore"
+invalid-assignment = "ignore"
+invalid-method-override = "ignore"
+call-non-callable = "ignore"
+unknown-argument = "ignore"
+not-subscriptable = "ignore"
+not-iterable = "ignore"
+possibly-missing-submodule = "ignore"
+
+[tool.coverage.run]
+source = ["src"]
+omit = [
+    "src/segmentation/predict.py",
+    "src/regression/measure.py",
+    "src/regression/regression_utils.py",
+    # Torch+sklearn integration layer. sklearn's native `fit` crashes the
+    # process when co-loaded with torch on Windows (OpenMP/MKL conflict), so
+    # these can't be unit-tested in-process; they're exercised end-to-end by
+    # predict/app and the fit_regressors script.
+    "src/segmentation/inference.py",
+    "src/regression/fit_regressors.py",
+    # Streamlit UI, subprocess orchestrators and the packaging script are
+    # integration/glue entry points exercised end-to-end, not by unit tests.
+    "src/app.py",
+    "src/pipelines/run_pipeline.py",
+    "src/pipelines/run_regression_pipeline.py",
+    "src/build_release.py",
+    # Experimental JEPA backbone (self-supervised, needs bespoke setup) — not
+    # part of the compared 3-UNet pipeline.
+    "src/models/architectures/jepa.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = "-v --tb=short"
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu124" }
+torchvision = { index = "pytorch-cu124" }

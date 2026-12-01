@@ -1,0 +1,5 @@
+name: MorphologicalOperations
+init:
+  operation: opening
+  kernel_size: 5
+  iterations: 1

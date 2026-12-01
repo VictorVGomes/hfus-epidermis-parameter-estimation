@@ -1,0 +1,90 @@
+# ============================================================
+# Local Training Configuration — DINOv3Segmentation (best)
+# ============================================================
+#
+# Hardware target: laptop / workstation (CPU or single small GPU)
+#
+# Key design decisions
+# ─────────────────────
+# Loss — asymmetric_unified_focal:
+#   Outperforms combined dice+CE on imbalanced medical segmentation.
+#   Skin layers (SLEB/epidermis) are small relative to background;
+#   Tversky asymmetry penalises false negatives more, recovering thin layers.
+#
+# n_unfreeze = 4:
+#   DINOv3 features are pre-trained specifically for dense prediction
+#   (DINO + masked image modelling).  Keeping 8 of 12 blocks frozen
+#   preserves the strongest pretrained representations.  The multi-scale
+#   projector + decoder do most of the task-specific adaptation.
+#
+# proj_dim = 128:
+#   Richer stage projections than the default 96 — 384 fused channels
+#   (128 × 3 stages) vs 288 (96 × 3).  More spatial information flows
+#   into the decoder's first stage, improving boundary sharpness.
+#
+# backbone_lr_scale = 0.05:
+#   DINOv3 features are more precious than plain ImageNet pretrain —
+#   backbone LR = 5e-4 × 0.05 = 2.5e-5.  Very slow adaptation prevents
+#   catastrophic forgetting of the dense-prediction representations.
+#
+# weight_decay = 1e-2:
+#   Strong regularisation for ViT fine-tuning on small datasets.
+#   Prevents the decoder from memorising the training set while the
+#   backbone stays mostly frozen.
+#
+# gradient_clip_val = 0.5:
+#   Tighter than the default 1.0 — ViT attention layers are sensitive to
+#   gradient spikes, especially with the extra multi-scale projector params.
+#
+# Scheduler — warmup (5 %) + cosine:
+#   303 samples / 16 batch ≈ 19 steps/epoch × 1 000 epochs = 19 000 steps.
+#   950-step linear warmup ramps up the decoder LR before the backbone
+#   unfreezes into the gradient flow.
+#
+# Usage:
+#   uv run src/segmentation/train.py --config-name=train_dinov3
+# ============================================================
+
+defaults:
+  - training/default_training
+  - data/dinov3_datasets
+  - postprocessing/default_postprocessing
+  - override training/model: dinov3
+  - override training/callbacks: dinov3_callbacks
+  - override training/loss_function: default_loss
+  - _self_
+
+hydra:
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.override_dirname}
+
+training:
+  trainer:
+    max_epochs: 1000
+    precision: 32               # bf16 requires Ampere+; safe default for local
+    accumulate_grad_batches: 1
+    sync_batchnorm: false       # single device
+    gradient_clip_val: 0.5      # tighter clipping for ViT stability
+
+  model:
+    params:
+      n_unfreeze: 8             # unfreeze last 8 of 12 ViT-S blocks
+      proj_dim: 128             # 384 fused channels (128 × 3 stages) vs default 288
+      backbone_lr_scale: 0.05   # backbone LR = base_lr × 0.05 = 2.5e-5
+
+  optimizer:
+    name: AdamW
+    parameters:
+      lr: 5.0e-4
+      eps: 1.0e-8
+      weight_decay: 1.0e-2      # strong regularisation for small dataset
+
+  scheduler:
+    use_warmup: yes
+    warmup_parameters:
+      start_factor: 0.1
+      end_factor: 1.0
+      min_factor: 0.0
+      num_warmup_steps: 950     # 5 % of 19 000
+      num_training_steps: 19000

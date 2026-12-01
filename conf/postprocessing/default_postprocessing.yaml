@@ -1,0 +1,47 @@
+# Post-processing configuration
+#
+# This config is used in two ways:
+#   1. Integrated into train.py — run_full_postprocessing() reads cfg.postprocessing
+#   2. Standalone script — python src/segmentation/postprocess.py (uses `method` for backward compat)
+#
+# Pipeline steps (applied in order after argmax, on binary one-hot masks):
+#   1. ConnectedComponentAnalysis — remove small spurious foreground blobs (FP ↓)
+#   2. HoleFilling        — fill internal holes within regions (FN ↓)
+#   3. MorphologicalOperations(closing) — seal boundary gaps (FN ↓)
+#
+# NOTE: ConvexHullPostprocessing was removed — it caused the SLEB convex hull to
+#       expand over the epidermis layer, erasing it from the output.
+
+defaults:
+  - method: MorphologicalOperations   # kept for standalone postprocess.py compatibility
+
+# Ordered chain of post-processors applied by run_full_postprocessing().
+# Note: MedianFiltering operates on continuous logit/probability maps and must NOT
+# be placed here — it is a pre-argmax operation. These steps all work on the
+# binary one-hot representation produced after argmax.
+pipeline:
+  - name: ConnectedComponentAnalysis
+    init:
+      min_size: 50          # remove regions smaller than 50 px
+      keep_largest: false   # keep ALL regions above min_size, not just the largest
+      connectivity: 1
+  - name: HoleFilling
+    init:
+      min_hole_size: null   # fill all holes regardless of size
+  - name: MorphologicalOperations
+    init:
+      operation: closing
+      kernel_size: 3
+      iterations: 1
+
+# Test-Time Augmentation: average predictions over identity + H-flip + V-flip + HV-flip.
+# Adds ~4× inference time; usually gives +1-3 % IoU for free.
+tta: false
+
+# Save side-by-side comparison images (input | GT | raw pred | post-processed pred).
+save_images: true
+
+# --- Standalone script settings (not used by train.py) ---
+checkpoint: outputs\2026-04-01\20-54-57\best.ckpt #C:/Users/victo/OneDrive/Desktop/masters/skin/ultrasound_skin/outputs/2026-03-03/00-43-25/unet-epoch=168-val/loss=0.3770.ckpt
+output_dir: outputs/postprocessing
+save_predictions: true

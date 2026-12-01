@@ -1,0 +1,82 @@
+# Dataset configuration for models trained from scratch (no encoder-specific preprocessing).
+# Uses standard normalize augmentation and includes the full augmentation suite
+# (elastic deformation, brightness/contrast jitter) for stronger regularisation.
+defaults:
+  - splits: ultras_split
+  - cache: default_cache
+  - lightning_datamodule: datamodule
+
+datasets:
+  train:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 224,
+          "height": 224
+        }
+    augmentations:
+      - name: random_horizontal_flip
+        init_args:
+          p: 0.3
+      - name: random_vertical_flip
+        init_args:
+          p: 0.1
+      - name: random_rotation
+        init_args:
+          degrees: 10
+          p: 0.3
+      - name: random_elastic_deformation
+        init_args:
+          alpha: 20
+          sigma: 5
+          p: 0.3
+      - name: random_brightness
+        init_args:
+          max_delta: 0.2
+          p: 0.3
+      - name: random_contrast
+        init_args:
+          max_delta: 0.2
+          p: 0.3
+      - name: normalize
+        init_args:
+          mean: [0.449]
+          std: [0.226]
+    keep_ids: ${...splits.train}
+
+
+  valid:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 224,
+          "height": 224
+        }
+    augmentations:
+      - name: normalize
+        init_args:
+          mean: [0.449]
+          std: [0.226]
+    keep_ids: ${...splits.valid}

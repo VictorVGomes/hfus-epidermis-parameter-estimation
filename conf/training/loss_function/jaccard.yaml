@@ -1,0 +1,7 @@
+# Jaccard (IoU) Loss — directly optimises 1 − IoU.
+# Use this when you want the training objective to match the evaluation metric.
+#
+# Usage:
+#   python src/segmentation/train.py "override training/loss_function=jaccard"
+name: jaccard
+kwargs: {}

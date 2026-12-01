@@ -1,0 +1,89 @@
+# ============================================================
+# Large-GPU Training Configuration
+# ============================================================
+#
+# Designed for GPUs with ≥40 GB VRAM (A100, H100, RTX 4090+).
+# Key differences from the default config:
+#
+#   Resolution  1024×1024 (vs 224×224) — more spatial detail (VRAM freed by batch=16)
+#   Batch size  16        (vs 16)      — standard; extra VRAM used for resolution
+#   Precision   bf16-mixed             — ~2× throughput, same numerics as fp32
+#   Grad accum  1         (vs 3)       — no need to accumulate with stable gradients
+#   LR          2e-3      (vs 5e-4)    — kept from previous large-batch run; consider 5e-4
+#   Scheduler   cosine + linear warmup — stable for training
+#   pin_memory  true                   — faster CPU→GPU transfers
+#
+# Usage (default model = AttentionUNet):
+#   python src/segmentation/train.py --config-name=train_large_gpu
+#
+# Switch model at runtime (no file edit needed):
+#   python src/segmentation/train.py --config-name=train_large_gpu \
+#       "override training/model=residual_unet" \
+#       "override training/callbacks=residual_unet_callbacks"
+#
+# Switch loss function:
+#   python src/segmentation/train.py --config-name=train_large_gpu \
+#       "override training/loss_function=asymmetric_unified_focal"
+#
+# NOTE: Resolution changed from 512→1024; delete data/cache_512 to force a cache rebuild
+#       at the new resolution. The existing data/cache (224×224) is not touched.
+# ============================================================
+
+defaults:
+  - training/default_training
+  - data/large_gpu_scratch_datasets
+  - postprocessing/default_postprocessing
+  - override training/model: attention_unet
+  - override training/callbacks: attention_unet_callbacks
+  - _self_   # must be last — inline values below override all groups above
+
+hydra:
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.override_dirname}
+  sweeper:
+    params:
+      training.callbacks.StochasticWeightAveraging.swa_lrs: "7.3e-3,2.3e-3,9e-4,1e-4"
+
+# ---------------------------------------------------------------------------
+# Trainer
+# ---------------------------------------------------------------------------
+training:
+  trainer:
+    # BFloat16 mixed precision: same exponent range as fp32, no loss scaling.
+    # Use "16-mixed" instead if your GPU does not support bf16 (pre-Ampere).
+    precision: "bf16-mixed"
+
+    # No gradient accumulation — the large batch already gives a stable gradient.
+    accumulate_grad_batches: 1
+
+    # Sync BN across devices when using multi-GPU (harmless on single GPU).
+    sync_batchnorm: true
+
+    # Keep the rest from default_training (max_epochs, accelerator, etc.)
+
+  # ---------------------------------------------------------------------------
+  # Optimizer — scaled LR (linear scaling rule: new_lr = base_lr × batch_scale)
+  #   batch_scale = 64 / 16 = 4  →  lr = 5e-4 × 4 = 2e-3
+  # ---------------------------------------------------------------------------
+  optimizer:
+    name: AdamW
+    parameters:
+      lr: 2.0e-3
+      eps: 1.0e-8      # tighter eps works better with bf16
+
+  # ---------------------------------------------------------------------------
+  # Scheduler — linear warmup → cosine annealing
+  #   Dataset: ~303 train samples, batch=16 → ~19 steps/epoch
+  #   1 000 epochs × 19 steps ≈ 19 000 total steps
+  #   Warmup: first 5 % ≈ 250 steps (ramp from 10 % to 100 % of peak LR)
+  #   Cosine: remaining steps, annealing to 0
+  # ---------------------------------------------------------------------------
+  scheduler:
+    use_warmup: yes
+    warmup_parameters:
+      start_factor: 0.1          # start at 10 % of peak LR
+      end_factor:   1.0          # reach peak LR at end of warmup
+      min_factor:   0.0          # cosine anneals to 0
+      num_warmup_steps:   250
+      num_training_steps: 5000

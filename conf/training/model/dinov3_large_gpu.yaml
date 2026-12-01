@@ -1,0 +1,25 @@
+# DINOv3Segmentation config optimized for large-GPU training.
+#
+# Key changes vs base dinov3.yaml (small-GPU):
+#   n_unfreeze   3 → 10  Unfreeze the last 10 ViT-S/16 blocks (out of 12).
+#                        Ultrasound is strongly OOD from ImageNet; keeping most
+#                        of the backbone frozen prevents the model from adapting
+#                        mid-level and high-level features to the domain.
+#                        Only the first 2 blocks (lowest-level edges/textures) stay
+#                        frozen — those are generally domain-agnostic and benefit
+#                        from the original ImageNet initialization.
+#
+#   proj_dim     96      Unchanged — 3 stages × 96 = 288 fused channels is the
+#                        right capacity for the progressive decoder.
+#
+#   backbone_lr_scale  0.1  Unchanged — LLRD keeps backbone at 10 % of decoder LR,
+#                           preventing catastrophic forgetting even with 10 blocks unfrozen.
+#
+name: DINOv3Segmentation
+
+params:
+  in_channels: 3
+  n_classes: 3
+  n_unfreeze: 10         # fine-tune last 10 ViT blocks (only first 2 blocks stay frozen)
+  proj_dim: 96           # per-stage projection width (3 × 96 = 288 fused channels)
+  backbone_lr_scale: 0.1 # backbone LR = base_lr × 0.1 (LLRD via get_parameter_groups)

@@ -1,0 +1,88 @@
+# Dataset config for large-GPU training with TimmModel (pretrained encoder).
+#
+# Key differences from large_gpu_scratch_datasets:
+#   Resolution     384×384  (EffNet encoders handle any resolution)
+#   Batch          16       (via pretrained_gpu_datamodule — heavier backbone)
+#   Preprocessing  get_preprocessing_fn — uses encoder-specific ImageNet stats
+#                  instead of generic grayscale normalize; critical for pretrained encoders
+#   Augmentation   richer augmentation suite to compensate for smaller batch
+#
+defaults:
+  - splits: ultras_split
+  - cache: large_gpu_cache
+  - lightning_datamodule: pretrained_gpu_datamodule
+
+datasets:
+  train:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 384,
+          "height": 384
+        }
+    augmentations:
+      - name: random_horizontal_flip
+        init_args:
+          p: 0.3
+      - name: random_vertical_flip
+        init_args:
+          p: 0.1
+      - name: random_rotation
+        init_args:
+          degrees: 15
+          p: 0.3
+      - name: random_elastic_deformation
+        init_args:
+          alpha: 60     # scaled for 512→768 (~1.5×)
+          sigma: 10
+          p: 0.3
+      - name: random_brightness
+        init_args:
+          max_delta: 0.25
+          p: 0.3
+      - name: random_contrast
+        init_args:
+          max_delta: 0.25
+          p: 0.3
+      - name: get_preprocessing_fn
+        init_args:
+          encoder_name: ${training.model.params.encoder_name}
+          encoder_weights: ${training.model.params.encoder_weights}
+    keep_ids: ${...splits.train}
+
+
+  valid:
+    base_path: data/ultras
+    dataset_name: ultras
+    transforms:
+      - name: single_channel_encoder
+        init_args:
+          class_mapping: {
+            0.: 0,
+            128.: 1,
+            255.: 2
+          }
+        call_args: {}
+      - name: resize
+        init_args: {}
+        call_args: {
+          "width": 384,
+          "height": 384
+        }
+    augmentations:
+      - name: get_preprocessing_fn
+        init_args:
+          encoder_name: ${training.model.params.encoder_name}
+          encoder_weights: ${training.model.params.encoder_weights}
+    keep_ids: ${...splits.valid}

@@ -1,0 +1,11 @@
+# Entry point: summarize best-checkpoint metrics (src/reporting/summarize_metrics.py)
+#   uv run src/reporting/summarize_metrics.py
+#   uv run src/reporting/summarize_metrics.py metrics.monitor=val/f1 metrics.mode=max
+defaults:
+  - reporting/metrics@metrics: default
+  - _self_
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .
